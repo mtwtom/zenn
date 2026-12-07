@@ -46,7 +46,8 @@ published: false
 
 ▶ 個別記事
 - [UARTの1バイト送信を、動くタイミングチャートで1ステップずつ理解する](https://zenn.dev/mtwtom/articles/mtwtom-uart-beginner-step-by-step)
-- [I2Cの書き込みと読み出しを、動くタイミングチャートで1ステップずつ理解する](https://zenn.dev/mtwtom/articles/mtwtom-i2c-beginner-step-by-step)
+- [I2Cの書き込みを、動くタイミングチャートで1ステップずつ理解する](https://zenn.dev/mtwtom/articles/mtwtom-i2c-beginner-step-by-step)
+- [I2Cの読み出しとレジスタ読み出しを、動くタイミングチャートで1ステップずつ理解する](https://zenn.dev/mtwtom/articles/mtwtom-i2c-read-beginner-step-by-step)
 - [SPIの1バイト転送を、動くタイミングチャートで1ステップずつ理解する](https://zenn.dev/mtwtom/articles/mtwtom-spi-beginner-step-by-step)
 
 ## 基板の外の通信：CAN・LIN・Ethernet
