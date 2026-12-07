@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPI転送アニメーション</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* ロジアナ画面の世界観で単一テーマ：濃紺の地に信号ごとの色 */
+  --bg: #0f1522;
+  --panel: #161e2e;
+  --line: #2a3550;
+  --text: #dfe6f3;
+  --muted: #8592ab;
+  --cs: #f06292;
+  --clk: #ffc857;
+  --master: #5fb4ff;
+  --slave: #ff9d5c;
+  --font-body: "IBM Plex Sans JP", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); }
+main { max-width: 760px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+h1 { font-size: 1.25rem; margin: 4px 0 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: .85rem; margin: 4px 0 0; line-height: 1.6; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.controls .group { display: flex; gap: 6px; align-items: end; flex-wrap: wrap; }
+label { display: grid; gap: 4px; font-size: .75rem; color: var(--muted); }
+button, select, input {
+  font: inherit; font-size: .9rem; color: var(--text); background: #1d2740;
+  border: 1px solid var(--line); border-radius: 7px; padding: 7px 11px;
+}
+button { cursor: pointer; font-weight: 600; }
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--master); color: #08121f; border-color: var(--master); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--clk); outline-offset: 2px; }
+input.hex { width: 68px; font-family: var(--font-mono); text-transform: uppercase; }
+input.hex.m { border-color: var(--master); }
+input.hex.s { border-color: var(--slave); }
+input[type=range] { padding: 0; width: 110px; }
+svg text { font-family: var(--font-mono); }
+.status { display: grid; gap: 6px; }
+.status .meta { font-family: var(--font-mono); font-size: .8rem; color: var(--clk); font-variant-numeric: tabular-nums; }
+.status .msg { font-size: .92rem; line-height: 1.7; min-height: 3.4em; }
+.wavewrap { overflow-x: auto; }
+.notes { font-size: .85rem; line-height: 1.75; color: var(--text); }
+.notes ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.notes b.m { color: var(--master); } .notes b.s { color: var(--slave); }
+.notes b.c { color: var(--clk); } .notes b.x { color: var(--cs); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>SPI 1バイト転送アニメーション</h1>
+    <p class="sub">マスターとスレーブのシフトレジスタが、CS・SCLK・MOSI・MISOの4本でつながってリング状になり、8クロックで中身が丸ごと入れ替わる様子。</p>
+  </header>
+
+  <section class="panel controls" aria-label="操作">
+    <div class="group">
+      <button id="play" class="primary">▶ 再生</button>
+      <button id="step">1ステップ</button>
+      <button id="back">戻る</button>
+      <button id="reset">リセット</button>
+    </div>
+    <div class="group">
+      <label for="mode">SPIモード
+        <select id="mode">
+          <option value="0">Mode 0 (CPOL=0, CPHA=0)</option>
+          <option value="1">Mode 1 (CPOL=0, CPHA=1)</option>
+          <option value="2">Mode 2 (CPOL=1, CPHA=0)</option>
+          <option value="3">Mode 3 (CPOL=1, CPHA=1)</option>
+        </select>
+      </label>
+      <label for="order">ビット順
+        <select id="order">
+          <option value="msb">MSBファースト</option>
+          <option value="lsb">LSBファースト</option>
+        </select>
+      </label>
+      <label for="mtx">マスター送信
+        <input id="mtx" class="hex m" value="9F" maxlength="2" inputmode="text">
+      </label>
+      <label for="stx">スレーブ送信
+        <input id="stx" class="hex s" value="A5" maxlength="2" inputmode="text">
+      </label>
+      <label for="speed">速さ
+        <input id="speed" type="range" min="150" max="1500" step="50" value="700">
+      </label>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="ブロック図">
+    <svg id="blk" viewBox="0 0 390 200" width="100%" role="img" aria-label="マスターとスレーブのシフトレジスタと4本の信号線"></svg>
+  </section>
+
+  <section class="panel status" aria-live="polite">
+    <div class="meta" id="meta"></div>
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <section class="panel wavewrap" id="wavewrap" aria-label="タイミングチャート">
+    <svg id="wav" height="190" role="img" aria-label="CS、SCLK、MOSI、MISOのタイミングチャート"></svg>
+  </section>
+
+  <section class="panel notes">
+    <ul>
+      <li><b class="x">CS</b>：Lowの間だけスレーブが選ばれる。「今から話すよ」の合図。</li>
+      <li><b class="c">SCLK</b>：マスターだけが出すクロック。スレーブは自分では1ビットも動かせない。</li>
+      <li><b class="m">MOSI</b>（Master Out Slave In）と<b class="s">MISO</b>（Master In Slave Out）が同時に動く全二重。青＝マスター由来、橙＝スレーブ由来のビット。</li>
+      <li>●の印が<b>サンプル</b>（取り込み）のエッジ。もう片方のエッジで次のビットを出す。CPHA=0なら最初のエッジでサンプル、CPHA=1なら2番目のエッジでサンプル。</li>
+      <li>CPOLはアイドル時のSCLKの電位（0=Low、1=High）。</li>
+      <li>ビット順：MSBファーストはbit7から、LSBファーストはbit0から送る。どちらでも右端が出口、左端が入口。</li>
+      <li>8クロック後、2つのレジスタの中身が入れ替わる。ここで両方の受信バッファに受信完了フラグが立つ。</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var C = { cs: "#f06292", clk: "#ffc857", m: "#5fb4ff", s: "#ff9d5c", line: "#2a3550", muted: "#8592ab", text: "#dfe6f3", panel: "#161e2e" };
+
+  /* a[0] = 最初に送るビット（MSBファーストならbit7、LSBファーストならbit0） */
+  function bits(byte, origin, lsb) {
+    var a = [];
+    for (var k = 0; k < 8; k++) { var i = lsb ? k : 7 - k; a.push({ v: (byte >> i) & 1, o: origin }); }
+    return a;
+  }
+  function hex(arr, lsb) {
+    var src = lsb ? arr.slice().reverse() : arr;
+    var n = 0; src.forEach(function (b) { n = (n << 1) | (b.v === null ? 0 : b.v); });
+    return n.toString(16).toUpperCase().padStart(2, "0");
+  }
+
+  /* 1バイト転送の全フレームを事前計算 */
+  function buildTrace(mode, mtx, stx, lsb) {
+    var cpol = mode >> 1, cpha = mode & 1;
+    var f = [], M = bits(mtx, "m", lsb), S = bits(stx, "s", lsb);
+    var bitOf = function (k) { return lsb ? k : 7 - k; }; /* k番目に送るビットの番号 */
+    var firstName = lsb ? "最下位ビット（bit0）" : "最上位ビット（bit7）";
+    var outName = lsb ? "最下位ビット" : "最上位ビット";
+    var dir = lsb ? "右" : "左";
+    var cs = 1, sclk = cpol, mosi = null, miso = null;
+    function push(kind, title, text, bit) {
+      f.push({ lsb: lsb, cs: cs, sclk: sclk, mosi: mosi, miso: miso, M: M.slice(), S: S.slice(), kind: kind, title: title, text: text, bit: bit });
+    }
+    push("idle", "待機", "CSはHigh＝誰も選ばれていない状態。SCLKはアイドル電位（CPOL=" + cpol + "）で止まっている。マスター・スレーブとも送信データをシフトレジスタに用意済み。");
+    cs = 0;
+    if (cpha === 0) {
+      mosi = M[0].v; miso = S[0].v;
+      push("csfall", "CS立ち下がり", "CSがLowになりスレーブが選択される。CPHA=0なので、クロックより前に" + firstName + "を両者がもう線に出している。だからスレーブは事前にデータを仕込んでおく必要がある。");
+    } else {
+      push("csfall", "CS立ち下がり", "CSがLowになりスレーブが選択される。CPHA=1なので、まだデータ線には何も出していない（最初のエッジで出す）。");
+    }
+    for (var e = 1; e <= 16; e++) {
+      var prev = sclk; sclk = 1 - sclk;
+      var edge = (prev === 0) ? "立ち上がり" : "立ち下がり";
+      var leading = (e % 2 === 1);
+      var isSample = (cpha === 0) ? leading : !leading;
+      var k = Math.floor((e - 1) / 2), bitNo = bitOf(k);
+      if (isSample) {
+        var mIn = miso, sIn = mosi;
+        M = M.slice(1).concat([{ v: mIn, o: "s" }]);
+        S = S.slice(1).concat([{ v: sIn, o: "m" }]);
+        push("sample", "SCLK " + edge + "：サンプル", "bit" + bitNo + "を取り込むエッジ。マスターはMISOの " + mIn + " を、スレーブはMOSIの " + sIn + " を取り込み、両方のレジスタが1つ" + dir + "へシフト。押し出された" + outName + "は相手側に移った。", bitNo);
+      } else {
+        if (cpha === 0 && e === 16) {
+          push("drive", "SCLK " + edge + "：シフト", "最後のエッジ。8ビットとも取り込み済みなので、次に出すビットはない。SCLKがアイドル電位に戻る。");
+        } else {
+          mosi = M[0].v; miso = S[0].v;
+          push("drive", "SCLK " + edge + "：出力", "次のビット（bit" + (cpha === 0 ? bitOf(k + 1) : bitNo) + "）を出すエッジ。マスターはMOSIに " + mosi + "、スレーブはMISOに " + miso + " を出力。相手は次のサンプルエッジでこれを取り込む。");
+        }
+      }
+    }
+    cs = 1; mosi = null; miso = null;
+    push("csrise", "CS立ち上がり", "CSがHighに戻り転送完了。マスターのレジスタ＝スレーブが送った値、スレーブのレジスタ＝マスターが送った値で、中身が丸ごと交換された。両者の受信バッファに受信完了フラグが立つ。");
+    push("done", "完了", "マスター受信 0x" + hex(M, lsb) + "、スレーブ受信 0x" + hex(S, lsb) + "。次のバイトを送るには、マスターがまた8クロック出すだけ（スレーブは次の送信データを先に仕込んでおくこと）。");
+    return f;
+  }
+
+  /* ---------- 描画ユーティリティ ---------- */
+  function el(name, attrs, parent, txt) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (txt !== undefined) n.textContent = txt;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function wireStyle(v, color) {
+    if (v === null) return { stroke: C.muted, "stroke-dasharray": "4 4", "stroke-width": 1.5, opacity: 0.6 };
+    return { stroke: color, "stroke-width": v ? 3.2 : 1.6, opacity: v ? 1 : 0.45 };
+  }
+  function badge(parent, x, y, label, v, color) {
+    var txt = label + " " + (v === null ? "Z" : v);
+    el("rect", { x: x - 30, y: y - 9, width: 60, height: 18, rx: 9, fill: C.panel, stroke: v ? color : C.line }, parent);
+    el("text", { x: x, y: y + 4, "text-anchor": "middle", "font-size": 10, fill: v ? color : C.muted }, parent, txt);
+  }
+
+  var blk = document.getElementById("blk");
+  function drawBlock(fr) {
+    blk.innerHTML = "";
+    var boxes = [{ x: 15, name: "マスター", reg: fr.M, base: "m" }, { x: 235, name: "スレーブ", reg: fr.S, base: "s" }];
+    boxes.forEach(function (b) {
+      el("rect", { x: b.x, y: 45, width: 140, height: 100, rx: 8, fill: "#1b2438", stroke: b.base === "m" ? C.m : C.s, "stroke-width": 1.5 }, blk);
+      el("text", { x: b.x + 10, y: 64, "font-size": 12, fill: C.text, "font-family": "IBM Plex Sans JP, sans-serif", "font-weight": 600 }, blk, b.name);
+      el("text", { x: b.x + 130, y: 64, "text-anchor": "end", "font-size": 10, fill: C.muted }, blk, "0x" + hex(b.reg, fr.lsb));
+      /* レジスタ：右端=出口（最初に送るビット）、左端=入口 */
+      for (var i = 0; i < 8; i++) {
+        var cell = b.reg[i];
+        var cx = b.x + 10 + (7 - i) * 15;
+        var col = cell.o === "m" ? C.m : C.s;
+        el("rect", { x: cx, y: 108, width: 14, height: 24, rx: 3, fill: col, opacity: 0.22 + (cell.v ? 0.45 : 0), stroke: i === 0 ? C.text : "none", "stroke-width": 1.2 }, blk);
+        el("text", { x: cx + 7, y: 124, "text-anchor": "middle", "font-size": 11, fill: C.text, "font-weight": 700 }, blk, cell.v === null ? "?" : cell.v);
+      }
+      el("text", { x: b.x + 10, y: 142, "font-size": 8, fill: C.muted }, blk, fr.lsb ? "MSB" : "LSB");
+      el("text", { x: b.x + 130, y: 142, "text-anchor": "end", "font-size": 8, fill: C.muted }, blk, (fr.lsb ? "LSB" : "MSB") + "→出口");
+    });
+    /* CS, SCLK：マスター → スレーブ */
+    el("line", Object.assign({ x1: 155, y1: 78, x2: 235, y2: 78 }, wireStyle(fr.cs, C.cs)), blk);
+    el("line", Object.assign({ x1: 155, y1: 96, x2: 235, y2: 96 }, wireStyle(fr.sclk, C.clk)), blk);
+    badge(blk, 195, 78, "CS", fr.cs, C.cs);
+    badge(blk, 195, 96, "SCLK", fr.sclk, C.clk);
+    /* MOSI：マスターMSB → スレーブLSB */
+    el("line", Object.assign({ x1: 145, y1: 120, x2: 245, y2: 120 }, wireStyle(fr.mosi, C.m)), blk);
+    badge(blk, 195, 120, "MOSI", fr.mosi, C.m);
+    /* MISO：スレーブMSB → 下を回ってマスターLSB */
+    el("path", Object.assign({ d: "M365 120 H383 V180 H7 V120 H25", fill: "none" }, wireStyle(fr.miso, C.s)), blk);
+    badge(blk, 195, 180, "MISO", fr.miso, C.s);
+    el("text", { x: 195, y: 30, "text-anchor": "middle", "font-size": 10, fill: C.muted }, blk, "8クロックでリングを1周 → 中身が入れ替わる");
+  }
+
+  /* ---------- タイミングチャート ---------- */
+  var wav = document.getElementById("wav");
+  var wrap = document.getElementById("wavewrap");
+  var SW = 34, LX = 56, ROW = 40, TOP = 26;
+  var rows = [{ k: "cs", n: "CS", c: C.cs }, { k: "sclk", n: "SCLK", c: C.clk }, { k: "mosi", n: "MOSI", c: C.m }, { k: "miso", n: "MISO", c: C.s }];
+
+  function wavePath(frames, key, y0, upto) {
+    var hi = y0, lo = y0 + 22, mid = y0 + 11;
+    var d = "", prevY = null;
+    for (var i = 0; i < upto; i++) {
+      var v = frames[i][key], x = LX + i * SW;
+      var y = v === null ? mid : (v ? hi : lo);
+      if (prevY === null) d += "M" + x + " " + y;
+      else if (y !== prevY) d += " V" + y;
+      d += " H" + (x + SW);
+      prevY = y;
+    }
+    return d;
+  }
+
+  function drawWave(frames, cur) {
+    wav.innerHTML = "";
+    var W = LX + frames.length * SW + 10;
+    wav.setAttribute("width", W);
+    wav.setAttribute("viewBox", "0 0 " + W + " 190");
+    rows.forEach(function (r, idx) {
+      var y0 = TOP + idx * ROW;
+      el("text", { x: 4, y: y0 + 15, "font-size": 11, fill: r.c, "font-weight": 700 }, wav, r.n);
+      el("path", { d: wavePath(frames, r.k, y0, frames.length), fill: "none", stroke: r.c, "stroke-width": 1.5, opacity: 0.18 }, wav);
+      el("path", { d: wavePath(frames, r.k, y0, cur + 1), fill: "none", stroke: r.c, "stroke-width": 2.2 }, wav);
+    });
+    /* サンプル点の印とビット番号 */
+    frames.forEach(function (f, i) {
+      if (f.kind !== "sample") return;
+      var x = LX + i * SW, on = i <= cur;
+      el("text", { x: x, y: TOP - 8, "text-anchor": "middle", "font-size": 9, fill: on ? C.text : C.muted }, wav, "b" + f.bit);
+      el("line", { x1: x, y1: TOP - 4, x2: x, y2: TOP + 4 * ROW - 14, stroke: C.text, "stroke-dasharray": "2 3", opacity: on ? 0.35 : 0.12 }, wav);
+      [2, 3].forEach(function (r) {
+        var prevF = frames[i - 1], v = prevF[rows[r].k];
+        var y = TOP + r * ROW + (v === null ? 11 : (v ? 0 : 22));
+        el("circle", { cx: x, cy: y, r: 3.5, fill: on ? rows[r].c : "none", stroke: rows[r].c, opacity: on ? 1 : 0.3 }, wav);
+      });
+    });
+    var cx = LX + cur * SW;
+    el("rect", { x: cx, y: 8, width: SW, height: 174, fill: C.text, opacity: 0.07 }, wav);
+    el("line", { x1: cx, y1: 8, x2: cx, y2: 182, stroke: C.clk, "stroke-width": 1.5 }, wav);
+    var target = cx - wrap.clientWidth / 2;
+    wrap.scrollLeft = Math.max(0, target);
+  }
+
+  /* ---------- 状態と操作 ---------- */
+  var frames = [], cur = 0, timer = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function parseHex(id, fallback) {
+    var v = parseInt($(id).value, 16);
+    if (isNaN(v) || v < 0 || v > 255) { $(id).value = fallback; return parseInt(fallback, 16); }
+    $(id).value = v.toString(16).toUpperCase().padStart(2, "0");
+    return v;
+  }
+
+  function render() {
+    var f = frames[cur];
+    drawBlock(f);
+    drawWave(frames, cur);
+    $("meta").textContent = "ステップ " + (cur + 1) + " / " + frames.length + "  ・  " + f.title;
+    $("msg").textContent = f.text;
+  }
+  function rebuild() {
+    stop();
+    frames = buildTrace(+$("mode").value, parseHex("mtx", "9F"), parseHex("stx", "A5"), $("order").value === "lsb");
+    cur = 0; render();
+  }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } $("play").textContent = "▶ 再生"; }
+  function next() {
+    if (cur < frames.length - 1) { cur++; render(); }
+    else stop();
+  }
+  $("play").addEventListener("click", function () {
+    if (timer) { stop(); return; }
+    if (cur >= frames.length - 1) { cur = 0; render(); }
+    $("play").textContent = "⏸ 一時停止";
+    timer = setInterval(next, +$("speed").value);
+  });
+  $("step").addEventListener("click", function () { stop(); next(); });
+  $("back").addEventListener("click", function () { stop(); if (cur > 0) { cur--; render(); } });
+  $("reset").addEventListener("click", rebuild);
+  $("mode").addEventListener("change", rebuild);
+  $("order").addEventListener("change", rebuild);
+  $("mtx").addEventListener("change", rebuild);
+  $("stx").addEventListener("change", rebuild);
+  $("speed").addEventListener("input", function () {
+    if (timer) { clearInterval(timer); timer = setInterval(next, +$("speed").value); }
+  });
+
+  rebuild();
+  /* 開いた瞬間に動きの途中が見えるよう、bit7のサンプル直後を表示 */
+  for (var i = 0; i < frames.length; i++) { if (frames[i].kind === "sample") { cur = i; break; } }
+  render();
+})();
+</script>
+</body>
+</html>
