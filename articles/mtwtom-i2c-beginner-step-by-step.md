@@ -3,7 +3,7 @@ title: "I2Cの書き込みを、動くタイミングチャートで1ステッ�
 emoji: "🚌"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["i2c", "組み込み", "マイコン", "シリアル通信", "初心者"]
-published: false
+published: true
 ---
 
 :::message
