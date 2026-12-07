@@ -3,7 +3,7 @@ title: "SPIの1バイト転送を、動くタイミングチャートで1ステ�
 emoji: "🔁"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["spi", "組み込み", "マイコン", "シリアル通信", "初心者"]
-published: false
+published: true
 ---
 
 :::message
