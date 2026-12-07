@@ -3,7 +3,7 @@ title: "車載・組み込みの通信まとめ：UART・I2C・SPIからCAN・LI
 emoji: "🗺️"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["組み込み", "車載", "シリアル通信", "初心者"]
-published: false
+published: true
 ---
 
 ## はじめに
