@@ -187,16 +187,30 @@ ${body}
 
 /* ---------- 記事に書き込む ---------- */
 // 記事内の <!-- embed:NAME:start --> 〜 <!-- embed:NAME:end --> の間を置き換える。確認用HTMLも毎回書き出す
-export function writeEmbeds(articlePath, blocks) {
+// Zennは、書いたHTMLに加えて、サニタイズ後（cheerioで書き直した後）のHTMLでも50KBを判定する。
+// 書き直すと <use .../> が <use ...></use> になるなどで数KB増えるので、Zennと同じ変換（zenn-markdown-html）で確かめる。
+async function zennEmbedBytes(html) {
+  const { default: markdownToHtml } = await import("zenn-markdown-html");
+  const out = await markdownToHtml("```html-embed\n" + html + "\n```", { embedOrigin: "https://embed.zenn.studio", htmlEmbed: true });
+  const err = out.match(/HTMLの埋め込み[^<]*/);
+  if (err) return { err: err[0] };
+  const m = out.match(/data-content="([^"]*)"/);
+  return { bytes: m ? Buffer.byteLength(decodeURIComponent(m[1]), "utf8") : NaN };
+}
+
+export async function writeEmbeds(articlePath, blocks) {
   writePreview(articlePath, blocks);
   let md = readFileSync(articlePath, "utf8");
   for (const [name, html] of Object.entries(blocks)) {
     const bytes = Buffer.byteLength(html, "utf8");
     if (bytes > MAX_BYTES) throw new Error(`${name}: ${bytes} bytes (> 50KB)`);
+    const z = await zennEmbedBytes(html);
+    if (z.err) throw new Error(`${name}: Zennで表示されない（${z.err}）`);
+    if (!(z.bytes <= MAX_BYTES)) throw new Error(`${name}: Zennの変換後 ${z.bytes} bytes (> 50KB)`);
     const re = new RegExp(`(<!-- embed:${name}:start -->)[\\s\\S]*?(<!-- embed:${name}:end -->)`);
     if (!re.test(md)) throw new Error(`marker for ${name} not found`);
     md = md.replace(re, `$1\n\n\`\`\`html-embed\n${html}\n\`\`\`\n\n$2`);
-    console.log(`${name}: ${(bytes / 1024).toFixed(1)} KB`);
+    console.log(`${name}: ${(bytes / 1024).toFixed(1)} KB（Zennの変換後 ${(z.bytes / 1024).toFixed(1)} KB）`);
   }
   // Zennの本文（frontmatterより後）は80,000文字まで。超えるとデプロイで保存に失敗する
   const body = md.replace(/^---[\s\S]*?\r?\n---\r?\n/, "");

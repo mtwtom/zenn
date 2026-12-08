@@ -348,12 +348,12 @@ function addrTabs() {
 }
 
 const SDA_LEGEND = "SDAの色：青＝マスターが動かす、橙＝スレーブが動かす、灰色の点線＝誰も引いていない（プルアップでHigh）／<i>●</i>＝読む側が読むところ／ピンクの○＝スタート・ストップ";
-writeEmbeds(ARTICLE_WRITE, {
+await writeEmbeds(ARTICLE_WRITE, {
   main: demo(WRITE, "bit", `書き込み：アドレス${hx(ADDR)}のスレーブに${hx(WDATA)}を書く／${SDA_LEGEND}`,
     `アドレス${hx(ADDR)}のスレーブに、${hx(WDATA)}を1バイト書き込めた。線はまたプルアップでHighに戻っている。`),
   addr: addrTabs(),
 });
-writeEmbeds(ARTICLE_READ, {
+await writeEmbeds(ARTICLE_READ, {
   read: demo(READ, "bit", `読み出し：アドレス${hx(ADDR)}のスレーブから1バイト読む／${SDA_LEGEND}`,
     `マスターは、スレーブから${hx(RDATA)}を1バイト読み出せた。線はまたプルアップでHighに戻っている。`),
   regread: demo(REGREAD, "byte", `レジスタ${hx(REG)}を読む（1バイトずつ進む）／S＝スタート、Sr＝リピートスタート、P＝ストップ、A＝ACK、N＝NACK／${SDA_LEGEND.replace("／<i>●</i>＝読む側が読むところ", "")}`),

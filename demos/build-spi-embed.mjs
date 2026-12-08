@@ -141,7 +141,9 @@ const wireId = (k, v) => `w${k}${v === null ? "z" : v}`;
 const regId = (lsb, shift) => `r${lsb ? 1 : 0}${shift}`;
 // 図の動かない部分と、<use>で使い回す部品（レジスタの中身18通り、線の状態10通り）
 function blockDefs(regs) {
-  let s = `<defs><rect id="c" y="108" width="14" height="24" rx="3"/>`;
+  // セル4種類（青／橙 × 0／1）。数字も含めて1つの部品にして、セル1つを <use> 1つで描く（50KB制限のため）
+  let s = `<defs>`;
+  for (const o of ["m", "s"]) for (const v of [0, 1]) s += `<g id="${o.toUpperCase()}${v}"><rect class="${o}${v}" y="108" width="14" height="24" rx="3"/><text x="7" y="124" class="bv">${v}</text></g>`;
   WIRES.forEach(([, k, , d]) => (s += `<path id="L${k}" d="${d}" fill="none"/>`));
   WIRES.forEach(([, k, , , y]) => (s += `<rect id="B${k}" x="165" y="${y - 9}" width="60" height="18" rx="9"/>`));
   WIRES.forEach(([nm, k, c, , y]) => {
@@ -167,10 +169,7 @@ function blockRegs(f) {
   BOX.forEach((b) => {
     const reg = f[b.key];
     s += `<text x="${b.x + 130}" y="64" class="hx">${hex(reg, f.lsb)}</text>`;
-    const groups = {}; reg.forEach((cell, i) => (groups[cell.o + cell.v] ??= []).push(cellX(b.x, i)));
-    for (const [cls, xs] of Object.entries(groups)) s += `<g class="${cls}">${xs.map((x) => `<use href="#c" x="${x}"/>`).join("")}</g>`;
-    const xs = reg.map((_, i) => cellX(b.x, i) + 7);
-    s += `<text x="${xs.join(" ")}" y="124" class="bv">${reg.map((c) => c.v).join("")}</text>`;
+    s += reg.map((cell, i) => `<use href="#${cell.o.toUpperCase()}${cell.v}" x="${cellX(b.x, i)}"/>`).join("");
   });
   return s;
 }
@@ -397,4 +396,4 @@ ${panes}
 }
 
 /* ---------- 記事に書き込む（確認用HTMLも demos/preview に出る） ---------- */
-writeEmbeds(ARTICLE, { main: mainEmbed(), modes: modesEmbed() });
+await writeEmbeds(ARTICLE, { main: mainEmbed(), modes: modesEmbed() });

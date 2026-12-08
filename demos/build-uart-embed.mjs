@@ -162,7 +162,7 @@ function baudTabs() {
   });
 }
 
-writeEmbeds(ARTICLE, {
+await writeEmbeds(ARTICLE, {
   main: stepper({
     frames: frames().map((f) => ({ ...f, reveal: f.reveal === 1 ? 1 : f.reveal / TMAX })),
     viewBox: "0 0 390 170",
