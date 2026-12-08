@@ -3,7 +3,7 @@ title: "Vimの言語学 ── Vimは英語の語順で話す"
 emoji: "🗣️"
 type: "idea"
 topics: ["vim", "neovim", "zed", "obsidian", "言語学"]
-published: false
+published: true
 ---
 
 ## はじめに：Vimはもうエディタじゃない
