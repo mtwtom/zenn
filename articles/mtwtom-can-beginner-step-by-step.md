@@ -3,7 +3,7 @@ title: "CANの1フレームとアービトレーションを、動くタイミ�
 emoji: "🚗"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["can", "車載", "組み込み", "マイコン", "初心者"]
-published: false
+published: true
 ---
 
 :::message
