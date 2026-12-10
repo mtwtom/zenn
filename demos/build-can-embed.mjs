@@ -37,7 +37,7 @@ function buildFrame(id, data) {
   }));
   // CRCデリミタ・ACK・EOFはスタッフィングしない
   seq.push({ v: 1, field: "crcd", stuff: false, by: "a" });
-  seq.push({ v: 0, field: "ack", stuff: false, by: "r" }); // 送信側は1（リセッシブ）を出し、受信側が0（ドミナント）で上書きする
+  seq.push({ v: 0, field: "ack", stuff: false, by: "r" }); // 送信側は1（レセシブ）を出し、受信側が0（ドミナント）で上書きする
   seq.push({ v: 1, field: "ackd", stuff: false, by: "a" });
   for (let k = 0; k < 7; k++) seq.push({ v: 1, field: "eof", stuff: false, by: "a" });
   return { seq, crc, stuffCount: seq.filter((b) => b.stuff).length };
@@ -69,9 +69,9 @@ function mainFrames() {
   const ctlStuff = stuffIn("ctl"), crcStuff = stuffIn("crc"), idStuff = stuffIn("id"), dataStuff = stuffIn("data");
   const stuffNote = (n) => (n ? `この区間には<b>スタッフビット</b>が${n}個入っている（波形のピンク）。` : "");
   return [
-    { title: "待機", reveal: 1.4, field: null, drive: [], now: "だれも送っていない（リセッシブ）",
+    { title: "待機", reveal: 1.4, field: null, drive: [], now: "だれも送っていない（レセシブ）",
       st: { a: "送りたいデータあり", b: "見張り中", c: "見張り中" },
-      text: "だれも送っていないとき、CAN_HとCAN_Lはどちらも約2.5Vで、<b>電圧差がない</b>。これが<b>リセッシブ（1）</b>。ECUはみんな、バスが静かかどうかを見張っている。" },
+      text: "だれも送っていないとき、CAN_HとCAN_Lはどちらも約2.5Vで、<b>電圧差がない</b>。これが<b>レセシブ（1）</b>。ECUはみんな、バスが静かかどうかを見張っている。" },
     { title: "SOF（スタート）", reveal: s("sof").t1, field: "sof", drive: ["a"], now: "SOF：ドミナント（0）1ビット",
       st: { a: "送信開始", b: "SOF検出", c: "SOF検出" },
       text: "ECU Aが、1ビットだけ<b>ドミナント（0）</b>を出した。CAN_Hが上がり、CAN_Lが下がって、2本の線に<b>電圧差</b>ができる。これがSOF（Start Of Frame）＝「今から送るよ」の合図。全員がここでタイミングを合わせる。" },
@@ -86,14 +86,14 @@ function mainFrames() {
       text: `本題のデータ。今回は${hx(DATA)}＝${DATA}（車速 ${DATA}km/h）の1バイト。CANは<b>MSBファースト</b>で送る。1フレームに最大8バイトまで入れられる。${stuffNote(dataStuff)}` },
     { title: "CRC（壊れていないかの確認用）", reveal: s("crcd").t1, field: "crc", drive: ["a"], now: `CRC：${hx(F.crc, 4)}（15ビット）`,
       st: { a: "CRC 送信", b: "計算して照合 OK", c: "計算して照合 OK" },
-      text: `ここまでのビットから計算した<b>CRC</b>（15ビット、今回は${hx(F.crc, 4)}）を送る。受信側も同じ計算をして、一致すれば「途中で壊れていない」とわかる。最後の1ビット（CRCデリミタ）はリセッシブ。${stuffNote(crcStuff)}` },
+      text: `ここまでのビットから計算した<b>CRC</b>（15ビット、今回は${hx(F.crc, 4)}）を送る。受信側も同じ計算をして、一致すれば「途中で壊れていない」とわかる。最後の1ビット（CRCデリミタ）はレセシブ。${stuffNote(crcStuff)}` },
     { title: "ACK（受け取ったよ）", reveal: s("ack").t1, field: "ack", drive: ["b", "c"], now: "ACK：受信した全員がドミナント",
       st: { a: "ACKを確認", b: "ACKを出す", c: "ACKを出す" },
-      text: "ACKスロットでは、送信側はリセッシブ（1）のまま。CRCまで正しく受け取れたECUが<b>全員</b>、ドミナント（0）を出して上書きする。車速を使わないECU Cも返事をする点に注目。ここだけ橙＝受信側が線を動かしている。" },
-    { title: "EOF（おしまい）", reveal: s("eof").t1, field: "eof", drive: [], now: "ACKデリミタ＋EOF：リセッシブ7ビット",
+      text: "ACKスロットでは、送信側はレセシブ（1）のまま。CRCまで正しく受け取れたECUが<b>全員</b>、ドミナント（0）を出して上書きする。車速を使わないECU Cも返事をする点に注目。ここだけ橙＝受信側が線を動かしている。" },
+    { title: "EOF（おしまい）", reveal: s("eof").t1, field: "eof", drive: [], now: "ACKデリミタ＋EOF：レセシブ7ビット",
       st: { a: "送信完了", b: "受信完了", c: "受信完了" },
-      text: "ACKデリミタ（1ビット）と<b>EOF</b>（End Of Frame、7ビット）は、どれもリセッシブ。ふだんのビットはスタッフィングで「同じ値は5個まで」なので、<b>1が7個続く</b>のはフレームの終わりだけ。" },
-    { title: "完了", reveal: 1, field: null, drive: [], now: "だれも送っていない（リセッシブ）",
+      text: "ACKデリミタ（1ビット）と<b>EOF</b>（End Of Frame、7ビット）は、どれもレセシブ。ふだんのビットはスタッフィングで「同じ値は5個まで」なので、<b>1が7個続く</b>のはフレームの終わりだけ。" },
+    { title: "完了", reveal: 1, field: null, drive: [], now: "だれも送っていない（レセシブ）",
       st: { a: "", b: `車速 ${DATA}km/h を表示`, c: "" },
       text: "フレームのあとは、3ビットの休み（インターミッション）をはさんでバスが空く。次はどのECUが送り始めてもいい。" },
   ];
@@ -123,13 +123,13 @@ function mainBlock(f) {
   // バス：だれかがドミナントを出している区間は色つき
   s += `<path d="M40 ${BUS_H}H352" class="bus h ${by ?? "idle"}"/><path d="M40 ${BUS_L}H352" class="bus l ${by ?? "idle"}"/>`;
   if (by) s += `<text x="196" y="30" text-anchor="middle" font-size="8.5" class="jp ${by === "a" ? "ta" : "tr"}">ドミナント：CAN_H 約3.5V／CAN_L 約1.5V（差 約2V）</text>`;
-  else s += `<text x="196" y="30" text-anchor="middle" font-size="8.5" class="mu jp">リセッシブ：CAN_H・CAN_Lとも約2.5V（差 0V）</text>`;
+  else s += `<text x="196" y="30" text-anchor="middle" font-size="8.5" class="mu jp">レセシブ：CAN_H・CAN_Lとも約2.5V（差 0V）</text>`;
   NODES.forEach((n) => {
     const x = dropX(n);
     if (f.drive.includes(n.k)) s += `<path d="M${x - 6} ${BUS_H}V${BOXY}M${x + 6} ${BUS_L}V${BOXY}" class="pull ${n.k === "a" ? "a" : "r"}"/>`;
     const t = f.st[n.k];
     if (t) s += `<text x="${n.x + 8}" y="${BOXY + 40}" font-size="9.5" class="jp${/OK|ACK|完了|使う|表示|km/.test(t) ? " ok" : ""}">${t}</text>`;
-    if (n.k === "a" && f.field) s += `<text x="${n.x + 8}" y="${BOXY + 58}" font-size="8.5" class="mu jp">送信中：${f.field === "ack" ? "リセッシブで待つ" : "フレーム"}</text>`;
+    if (n.k === "a" && f.field) s += `<text x="${n.x + 8}" y="${BOXY + 58}" font-size="8.5" class="mu jp">送信中：${f.field === "ack" ? "レセシブで待つ" : "フレーム"}</text>`;
     if (n.k !== "a" && f.field && f.field !== "ack") s += `<text x="${n.x + 8}" y="${BOXY + 58}" font-size="8.5" class="mu jp">受信中</text>`;
   });
   return s;
@@ -155,7 +155,7 @@ function mainWave() {
     s += `<line x1="${xa}" x2="${xa}" y1="4" y2="${H - 14}" stroke="var(--ln)" stroke-dasharray="2 3"/>`;
     if (FIELD_LABEL[key]) s += `<text x="${tx((t0 + t1) / 2, T).toFixed(1)}" y="10" font-size="8.5" text-anchor="middle" class="${key === "ack" ? "lr" : "mu"}">${FIELD_LABEL[key]}</text>`;
   });
-  // CAN_H：ドミナントで上、CAN_L：ドミナントで下、リセッシブはどちらも真ん中
+  // CAN_H：ドミナントで上、CAN_L：ドミナントで下、レセシブはどちらも真ん中
   const pts = (dom) => [[0, null], ...F.seq.map((b, k) => [T0 + k, b.v ? null : dom]), [T0 + F.seq.length, null]];
   s += `<path d="${stepPath(pts(1), T, yHi, yLo)}" fill="none" stroke="var(--c)" stroke-width="2"/>`;
   s += `<path d="${stepPath(pts(0), T, yHi, yLo)}" fill="none" stroke="var(--hl)" stroke-width="2"/>`;
@@ -201,7 +201,7 @@ function arbFrames() {
       text: `${idName(1)}から${idName(sameTo)}まで、2つのIDは同じビットが続く。バスの上では2台の信号がぴったり重なっていて、だれも困らない。` },
     { title: `${idName(LOSE)}：ちがう値！`, reveal: AT0 + 1 + LOSE + 0.8, cur: LOSE, done: [LOSE, LOSE], bus: 0, drive: drv(LOSE), out: false,
       st: { a: `送った ${AID[LOSE]}／読んだ 0 → 続ける`, b: `送った ${BID[LOSE]}／読んだ 0 → 負け` },
-      text: `${idName(LOSE)}で、Aは<b>0（ドミナント）</b>、Bは<b>1（リセッシブ）</b>を出した。ドミナントが勝つので、バスは0。Bは「1を送ったのに0が読めた」ので、<b>自分より優先度の高いメッセージがいる</b>と気づき、送るのをやめる。` },
+      text: `${idName(LOSE)}で、Aは<b>0（ドミナント）</b>、Bは<b>1（レセシブ）</b>を出した。ドミナントが勝つので、バスは0。Bは「1を送ったのに0が読めた」ので、<b>自分より優先度の高いメッセージがいる</b>と気づき、送るのをやめる。` },
     { title: "Aはそのまま送り続ける", reveal: AT0 + 15, cur: null, done: [11, LOSE + 1], bus: 0, drive: ["a"], out: true, st: { a: "送信を続ける", b: `受信側に回る（${hx(ID_A, 3)}を受信）` },
       text: `Aは、負けたことに気づかないまま、何事もなかったように送り続ける。Bは受信側に回り、Aのフレーム（${hx(ID_A, 3)}）を受け取る（ACKも返す）。` },
     { title: "完了", reveal: 1, cur: null, done: [11, LOSE + 1], bus: 1, drive: [], out: true, st: { a: "送信完了", b: `空いたら ${hx(ID_B, 3)} を再送` },
@@ -229,7 +229,7 @@ function arbStatic() {
 function arbBlock(f) {
   let s = "";
   if (f.drive.length) s += `<path d="M20 22H370" class="bus h a"/><path d="M20 32H370" class="bus l a"/>`;
-  s += `<text x="196" y="14" text-anchor="middle" font-size="9" class="jp">バスの値：${f.bus === 0 ? "0（ドミナント）" : "1（リセッシブ）"}</text>`;
+  s += `<text x="196" y="14" text-anchor="middle" font-size="9" class="jp">バスの値：${f.bus === 0 ? "0（ドミナント）" : "1（レセシブ）"}</text>`;
   ["a", "b"].forEach((k, i) => {
     const x = k === "a" ? 8 : 203;
     const done = f.done[i];
@@ -308,10 +308,10 @@ function noiseTabs() {
   };
   return tabs({
     items: [
-      { label: "ノイズなし", sub: "きれいな波形", body: body(false, "ドミナント（0）でCAN_Hが上がりCAN_Lが下がる。リセッシブ（1）のときは2本とも約2.5Vで、線が重なって1本に見える。受信側が見ているのは<b>2本の差</b>（下の青）。") },
+      { label: "ノイズなし", sub: "きれいな波形", body: body(false, "ドミナント（0）でCAN_Hが上がりCAN_Lが下がる。レセシブ（1）のときは2本とも約2.5Vで、線が重なって1本に見える。受信側が見ているのは<b>2本の差</b>（下の青）。") },
       { label: "ノイズあり", sub: "2本に同じノイズ", body: body(true, "近くのモーターなどからノイズが来ても、<b>より線の2本には同じように乗る</b>。1本ずつ見るとぐちゃぐちゃだが、<b>差をとるとノイズが打ち消されて</b>、元の0/1がそのまま読める。") },
     ],
-    legend: "上の数字＝送ったビット（0＝ドミナント、1＝リセッシブ）。差がおよそ2Vなら0、およそ0Vなら1",
+    legend: "上の数字＝送ったビット（0＝ドミナント、1＝レセシブ）。差がおよそ2Vなら0、およそ0Vなら1",
   });
 }
 
