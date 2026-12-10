@@ -185,9 +185,13 @@ Vimがエディタを超えたというより、**Vimという言語の話者が
 
 ## 参考
 - ゆる言語学ラジオ
+
   https://www.youtube.com/@yurugengo 
+
 - ゆるコンピュータ科学ラジオ
+
   https://www.youtube.com/@yurucom
+
 - Stack Overflow「Your problem with Vim is that you don't grok vi.」
   https://stackoverflow.com/questions/1218390/what-is-your-most-productive-shortcut-with-vim/1220118#1220118
 - Learn Vim（Ch04. Vim Grammar）
