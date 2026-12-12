@@ -1,5 +1,5 @@
 ---
-title: "ポルシェ987 ケイマンの「キーが抜けない」故障を、車載エンジニアがFTAで振り返る"
+title: "車載エンジニアがFTAで読み解くポルシェの故障：987ケイマン「キーが抜けない」編"
 emoji: "🔑"
 type: "tech"
 topics: ["機能安全", "FTA", "FMEA", "ポルシェ", "車載"]
@@ -129,16 +129,24 @@ graph TD
 
 ### FMEAで採点してみる
 
-FMEA（Failure Mode and Effects Analysis：故障モード影響解析）は、故障モードごとに影響度（S）・発生度（O）・検出度（D）を点数化し、掛け算（RPN）で対策の優先度を決める手法。以下は**筆者の主観による採点**。
+FMEA（Failure Mode and Effects Analysis：故障モード影響解析）は、故障モードごとに影響度（S）・発生度（O）・検出度（D）を点数化し、掛け算（RPN）で対策の優先度を決める手法。点数はいずれも1〜10で、大きいほど悪い。
+
+本来は設計・製造の段階で使う手法だが、ここでは**オーナー目線**に置き換え、次の基準で採点した。
+
+| 項目 | 低い（1〜3） | 中くらい（4〜6） | 高い（7〜10） |
+|---|---|---|---|
+| S：影響度 | 不便を感じる程度 | 時間や行動が制約される | 車を離れられない、盗難など二次被害につながる（人身に関わるなら9〜10） |
+| O：発生度 | まず起きない | ときどき起きる | 繰り返し起きる |
+| D：検出度 | 起きたらすぐ気づき、その場で対処できる | 気づけるが、対処が後手に回りやすい | 気づく前に、または気づいても間に合わずに影響が出る |
+
+以下は**筆者の主観による採点**。
 
 | 故障モード | 影響 | S | O | D | RPN | 根拠メモ |
 |---|---|---|---|---|---|---|
-| P位置の誤検知（間欠） | キーが一時的に抜けない | 3 | 5 | 4 | 60 | 回し直すか、しばらく待てば抜ける。前兆として気づける |
-| P位置の誤検知（固着） | キーが抜けず、車両を離れられない | 6 | 4 | 7 | 168 | 間欠から数日で移行。猶予が短い |
+| P位置の誤検知（間欠） | キーが一時的に抜けない | 4 | 6 | 2 | 48 | 回し直すか、しばらく待てば抜ける。症状が出ればすぐ分かる。筆者の個体では繰り返し発生 |
+| P位置の誤検知（固着） | キーが抜けず、車両を離れられない | 7 | 4 | 6 | 168 | キーを挿したまま離れれば盗難リスク。前兆（間欠）はあるが、いつ固着に移るかは読めず、移行まで数日 |
 
-<!-- TODO: 点数は要調整 -->
-
-ポイントは**D（検出度）**。前兆（間欠故障）自体は出る。ただし前兆から固着までが数日しかないため、「前兆に気づいても対処が間に合わない」と考え、Dは悪めにつけた。
+ポイントは**D（検出度）**。間欠故障は起きればすぐ分かるのでDは良い。一方、固着は前兆（間欠故障）があるにもかかわらず、前兆から固着までが数日しかなく、いつ移行するかも読めない。そのため「前兆に気づいても対処が間に合わない」と考え、Dは悪めにつけた。
 
 ### オーナーとしての判断：44,100円か、223,000円か
 
@@ -153,17 +161,11 @@ FMEA（Failure Mode and Effects Analysis：故障モード影響解析）は、�
 3. 間欠故障が出たら、固着する前に入庫（筆者の場合、猶予は数日）
 4. 見積もりは「脱着」と「ASSY交換」の両方を確認
 
-## 参考
-
-- 同症状（P位置なのにキーが抜けない）の報告：[Rennlist: Any Tiptronic owners having problems getting the key out of the ignition?](https://rennlist.com/forums/997-forum/278038-any-tiptronic-owners-having-problems-getting-the-key-out-of-the-ignition.html)
-- バッテリー交換後のPSM／PASM故障表示：[Rennlist: "PSM Failure" "PASM Failure" after battery install](https://rennlist.com/forums/997-forum/606029-psm-failure-pasm-failure-after-battery-install.html)
-- 舵角センサの再初期化手順の例：[Rennlist: PSM failure on a 06 S after battery was installed backwards](https://rennlist.com/forums/porsche-cayman-and-cayman-s-all-generations/974956-psm-failure-on-a-06-s-after-battery-was-installed-backwards.html)
-
 ## おわりに
 
 キーが抜けないだけの故障でも、FTAで分解すれば4つの基本事象があり、フェイルセーフとセキュリティのトレードオフまで見えてくる。仕事で使っている道具は、自分の車の故障を振り返るのにも十分使える。
 
-とはいえ、今回の故障は「キーが抜けない」で済んだ。996/986型や997/987型の購入を検討している人が本当に気になっているのは、おそらくもっと高くつく方の話だと思う。
+とはいえ、今回の故障は「キーが抜けない」で済んだ。ポルシェの996/986型や997/987型の購入を検討している人が本当に気になっているのは、おそらくもっと高くつく方の話だと思う。
 
 ### 次回予告：IMS編・ボアスコアリング編
 
@@ -173,3 +175,9 @@ FMEA（Failure Mode and Effects Analysis：故障モード影響解析）は、�
 - **ボアスコアリング編**：シリンダー壁面に縦傷が入る現象。オイル消費や異音の陰に隠れていることがある
 
 先に断っておくと、筆者の987はどちらも**経験していない**（し、今後も経験したくない）。そのため次回は体験記ではなく、公開情報をもとにFTAで「どの基本事象を、オーナーがどこまで潰せるのか」を整理する形にする。購入を検討している人が、中古車選びのチェックリストとして使える内容を目指したい。
+
+## 参考
+
+- 同症状（P位置なのにキーが抜けない）の報告：[Rennlist: Any Tiptronic owners having problems getting the key out of the ignition?](https://rennlist.com/forums/997-forum/278038-any-tiptronic-owners-having-problems-getting-the-key-out-of-the-ignition.html)
+- バッテリー交換後のPSM／PASM故障表示：[Rennlist: "PSM Failure" "PASM Failure" after battery install](https://rennlist.com/forums/997-forum/606029-psm-failure-pasm-failure-after-battery-install.html)
+- 舵角センサの再初期化手順の例：[Rennlist: PSM failure on a 06 S after battery was installed backwards](https://rennlist.com/forums/porsche-cayman-and-cayman-s-all-generations/974956-psm-failure-on-a-06-s-after-battery-was-installed-backwards.html)
