@@ -1,7 +1,7 @@
 ---
 title: "ポルシェ987 ケイマンの「キーが抜けない」故障を、車載エンジニアがFTAで振り返る"
 emoji: "🔑"
-type: "idea"
+type: "tech"
 topics: ["機能安全", "FTA", "FMEA", "ポルシェ", "車載"]
 published: false
 ---
