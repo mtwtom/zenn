@@ -1,5 +1,5 @@
 ---
-title: "I2Cの書き込みを、動くタイミングチャートで1ステップずつ理解する"
+title: "【図解】I2C入門①：書き込みの仕組みを動くタイミングチャートで理解する"
 emoji: "🚌"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["i2c", "組み込み", "マイコン", "シリアル通信", "初心者"]
@@ -11,7 +11,7 @@ published: true
 「まずはイメージをつかむこと」を優先しているので、電気的な条件や例外的な動きなど、細かい仕様は省いたり単純化したりしている。
 実際に回路やプログラムを作るときは、使う部品のデータシートや規格書もあわせて確認してほしい。
 
-シリーズ全体の地図は「[車載・組み込みの通信まとめ](https://zenn.dev/mtwtom/articles/mtwtom-embedded-communication-overview)」にまとめている。
+シリーズ全体の地図は「[【図解】車載・組み込み通信入門](https://zenn.dev/mtwtom/articles/mtwtom-embedded-communication-overview)」にまとめている。
 :::
 
 ## はじめに
@@ -21,7 +21,7 @@ I2Cは、温度センサーや加速度センサー、小さなOLEDディスプ�
 
 そこで、1ステップずつ進められるI2C通信のアニメーションを作ってみた。この記事では、それを触りながらI2Cの1バイト書き込みを**6つのステップ**に分けて追いかける。
 
-読み出しとセンサーのレジスタの読み方は、後編の「[I2Cの読み出しとレジスタ読み出しを、動くタイミングチャートで1ステップずつ理解する](https://zenn.dev/mtwtom/articles/mtwtom-i2c-read-beginner-step-by-step)」で扱う。
+読み出しとセンサーのレジスタの読み方は、後編の「[【図解】I2C入門②：読み出しとレジスタ読み出しを動くタイミングチャートで理解する](https://zenn.dev/mtwtom/articles/mtwtom-i2c-read-beginner-step-by-step)」で扱う。
 
 ### こんな人向け
 
@@ -283,4 +283,4 @@ I2Cは線2本・ルールも単純だが、「みんなで1本の線を引っぱ
 
 後編では、スレーブからデータを**読み出す**ときの動きと、センサーのレジスタを読む定番の流れ（リピートスタート）を、同じようにデモで追いかける。
 
-- [I2Cの読み出しとレジスタ読み出しを、動くタイミングチャートで1ステップずつ理解する](https://zenn.dev/mtwtom/articles/mtwtom-i2c-read-beginner-step-by-step)
+- [【図解】I2C入門②：読み出しとレジスタ読み出しを動くタイミングチャートで理解する](https://zenn.dev/mtwtom/articles/mtwtom-i2c-read-beginner-step-by-step)

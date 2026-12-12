@@ -1,5 +1,5 @@
 ---
-title: "SPIの1バイト転送を、動くタイミングチャートで1ステップずつ理解する"
+title: "【図解】SPI入門：1バイト転送の仕組みを動くタイミングチャートで理解する"
 emoji: "🔁"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["spi", "組み込み", "マイコン", "シリアル通信", "初心者"]
@@ -11,7 +11,7 @@ published: true
 「まずはイメージをつかむこと」を優先しているので、電気的な条件や例外的な動きなど、細かい仕様は省いたり単純化したりしている。
 実際に回路やプログラムを作るときは、使う部品のデータシートや規格書もあわせて確認してほしい。
 
-シリーズ全体の地図は「[車載・組み込みの通信まとめ](https://zenn.dev/mtwtom/articles/mtwtom-embedded-communication-overview)」にまとめている。
+シリーズ全体の地図は「[【図解】車載・組み込み通信入門](https://zenn.dev/mtwtom/articles/mtwtom-embedded-communication-overview)」にまとめている。
 :::
 
 ## はじめに

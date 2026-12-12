@@ -1,5 +1,5 @@
 ---
-title: "車載・組み込みの通信まとめ：UART・I2C・SPIからCAN・LIN・Ethernetまで"
+title: "【図解】車載・組み込み通信入門：UART・I2C・SPIからCAN・LIN・Ethernetまで"
 emoji: "🗺️"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["組み込み", "車載", "シリアル通信", "初心者"]
@@ -46,10 +46,10 @@ published: true
 - **SPI**：線は多いが、とにかく速くて素直。送ると同時に受け取る
 
 ▶ 個別記事
-- [UARTの1バイト送信を、動くタイミングチャートで1ステップずつ理解する](https://zenn.dev/mtwtom/articles/mtwtom-uart-beginner-step-by-step)
-- [I2Cの書き込みを、動くタイミングチャートで1ステップずつ理解する](https://zenn.dev/mtwtom/articles/mtwtom-i2c-beginner-step-by-step)
-- [I2Cの読み出しとレジスタ読み出しを、動くタイミングチャートで1ステップずつ理解する](https://zenn.dev/mtwtom/articles/mtwtom-i2c-read-beginner-step-by-step)
-- [SPIの1バイト転送を、動くタイミングチャートで1ステップずつ理解する](https://zenn.dev/mtwtom/articles/mtwtom-spi-beginner-step-by-step)
+- [【図解】UART入門：1バイト送信の仕組みを動くタイミングチャートで理解する](https://zenn.dev/mtwtom/articles/mtwtom-uart-beginner-step-by-step)
+- [【図解】I2C入門①：書き込みの仕組みを動くタイミングチャートで理解する](https://zenn.dev/mtwtom/articles/mtwtom-i2c-beginner-step-by-step)
+- [【図解】I2C入門②：読み出しとレジスタ読み出しを動くタイミングチャートで理解する](https://zenn.dev/mtwtom/articles/mtwtom-i2c-read-beginner-step-by-step)
+- [【図解】SPI入門：1バイト転送の仕組みを動くタイミングチャートで理解する](https://zenn.dev/mtwtom/articles/mtwtom-spi-beginner-step-by-step)
 
 ## 車両ネットワーク編：CAN・LIN・Ethernet
 
@@ -68,7 +68,7 @@ published: true
 - **車載Ethernet**：カメラや自動運転で、データ量が一気に増えたことで広がってきた。車の通信の「幹線道路」になりつつある
 
 ▶ 個別記事
-- [CANの1フレームとアービトレーションを、動くタイミングチャートで1ステップずつ理解する](https://zenn.dev/mtwtom/articles/mtwtom-can-beginner-step-by-step)
+- [【図解】CAN入門：フレーム構造とアービトレーションを動くタイミングチャートで理解する](https://zenn.dev/mtwtom/articles/mtwtom-can-beginner-step-by-step)
 - LIN（執筆予定）
 - 車載Ethernet（執筆予定）
 
