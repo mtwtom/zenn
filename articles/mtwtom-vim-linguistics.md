@@ -1,5 +1,5 @@
 ---
-title: "Vimの言語学 ── Vimは英語の語順で話す"
+title: "Vimの言語学 - Vimはエディタから言語へ"
 emoji: "🗣️"
 type: "idea"
 topics: ["vim", "neovim", "zed", "obsidian", "言語学"]
